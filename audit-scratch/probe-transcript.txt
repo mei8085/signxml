@@ -1,0 +1,93 @@
+
+==============================================================================
+A. Sign with FIVE ClaimedRole strings (duplicate + unicode + empty)
+==============================================================================
+Emitted SignerRole XML:
+<xades:SignerRole xmlns:xades="http://uri.etsi.org/01903/v1.3.2#" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:audit="urn:example:audit">
+  <xades:ClaimedRoles>
+    <xades:ClaimedRole>Chief Audit Officer</xades:ClaimedRole>
+    <xades:ClaimedRole>财务负责人</xades:ClaimedRole>
+    <xades:ClaimedRole>auditor@example.org</xades:ClaimedRole>
+    <xades:ClaimedRole>Chief Audit Officer</xades:ClaimedRole>
+    <xades:ClaimedRole></xades:ClaimedRole>
+  </xades:ClaimedRoles>
+</xades:SignerRole>
+
+Node count in serialized signature: 5
+Node texts in document order: ['Chief Audit Officer', '财务负责人', 'auditor@example.org', 'Chief Audit Officer', '']
+Each ClaimedRole tag namespace: {'{http://uri.etsi.org/01903/v1.3.2#}ClaimedRole'}
+Claim text carries no type/attributes: [({}, 'Chief Audit Officer'), ({}, '财务负责人'), ({}, 'auditor@example.org'), ({}, 'Chief Audit Officer'), ({}, '')]
+
+==============================================================================
+B. Receiver verification and extraction of multiple roles
+==============================================================================
+verify() returned 3 VerifyResult objects (one per Reference)
+  result[0]: signed root local tag = 'report'
+  result[1]: signed root local tag = 'SignedProperties'
+  result[2]: signed root local tag = 'KeyInfo'
+Roles extracted from XAdESVerifyResult.signed_properties:
+  [0] 'Chief Audit Officer'
+  [1] '财务负责人'
+  [2] 'auditor@example.org'
+  [3] 'Chief Audit Officer'
+  [4] None
+ASSERTION PASS: receiver sees all five roles, in order, duplicates preserved;
+               empty-string role reads back as .text=None (lxml empty-element semantics)
+signed_properties element tag: {http://uri.etsi.org/01903/v1.3.2#}SignedSignatureProperties
+
+==============================================================================
+C. Tamper with one ClaimedRole text after signing
+==============================================================================
+[C1 role-text-tamper] InvalidDigest: Digest mismatch for reference 1 (#SignXMLSignature616C54F0-SignedPropertiesD5B144F6)
+
+==============================================================================
+D. Add an extra ClaimedRole node after signing
+==============================================================================
+[D add-role-node] InvalidDigest: Digest mismatch for reference 1 (#SignXMLSignature616C54F0-SignedPropertiesD5B144F6)
+
+==============================================================================
+E. Delete a ClaimedRole node after signing
+==============================================================================
+[E delete-role-node] InvalidDigest: Digest mismatch for reference 1 (#SignXMLSignature616C54F0-SignedPropertiesD5B144F6)
+
+==============================================================================
+F. Tamper with the signed payload (outside SignerRole)
+==============================================================================
+[F payload-tamper] InvalidDigest: Digest mismatch for reference 0 ()
+
+==============================================================================
+G. Valid signature over claims that are plainly arbitrary
+==============================================================================
+verify() accepted claims: ['Chief Executive Officer', 'Security Director']
+=> Verification success says nothing about whether these roles were granted.
+
+==============================================================================
+H. No claimed_roles argument / empty list -> no SignerRole element
+==============================================================================
+default None: SignerRole present=False; extracted roles=[]
+empty list  : SignerRole present=False; extracted roles=[]
+
+==============================================================================
+I. Input type behavior (no runtime validation of claimed_roles)
+==============================================================================
+integer item: sign raised TypeError: Argument must be bytes or unicode, got 'int'
+None item   : sign OK; ClaimedRole texts = [None]
+bare string : sign OK; ClaimedRole texts = ['R', 'O', 'L', 'E', '-', 'A', ',', 'R', 'O', 'L', 'E', '-', 'B']
+
+==============================================================================
+J. Same signer instance reused for two documents -> same roles each time
+==============================================================================
+doc1 roles: ['Fixed-Role']
+doc2 roles: ['Fixed-Role']
+
+==============================================================================
+K. Real interop fixtures carrying ClaimedRole (receiver path)
+==============================================================================
+Signature-X-UK_ASC-2.xml: VERIFY OK
+  ClaimedRole texts: ['Manager']
+  embedded X509 cert count: 3
+factura_ejemplo2_32v1.xml: VERIFY OK
+  ClaimedRole texts: ['emisor']
+  embedded X509 cert count: 1
+
+Done.

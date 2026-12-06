@@ -1,0 +1,41 @@
+
+==============================================================================
+L. Trust modes for the SAME signature (leaf + CA embedded)
+==============================================================================
+default (certifi store)     : InvalidCertificate: validation failed: Python extension validator failed: ValueError: certificate KeyUsage does not allow digitalSignature (encountered processing <Certificate(subject=<Name(CN=Audit Example Root CA)>, ...)>)
+ca_pem_file=our CA          : ACCEPTED; roles=['Auditor']
+x509_cert=pinned leaf       : ACCEPTED; roles=['Auditor']
+
+==============================================================================
+M1. ClaimedRole containing arbitrary child elements (lax any) - signed & verified
+==============================================================================
+<xades:SignerRole xmlns:xades="http://uri.etsi.org/01903/v1.3.2#" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:audit="urn:example:audit">
+  <xades:ClaimedRoles>
+    <xades:ClaimedRole>
+      <ns0:roleCode xmlns:ns0="urn:example:role-vocab">ROLE-AUTH-ADMIN</ns0:roleCode>
+      <ns1:issuerHint xmlns:ns1="urn:example:role-vocab">self-declared vocabulary</ns1:issuerHint>
+    </xades:ClaimedRole>
+  </xades:ClaimedRoles>
+</xades:SignerRole>
+
+verify (default schema validation): ACCEPTED; itertext = ['ROLE-AUTH-ADMIN', 'self-declared vocabulary']
+
+==============================================================================
+M2. ClaimedRole with undeclared attribute - schema wildcard behavior
+==============================================================================
+verify raised DocumentInvalid: Element '{http://uri.etsi.org/01903/v1.3.2#}ClaimedRole', attribute 'level': No matching global attribute declaration available, but demanded by the strict wildcard., line 17
+
+==============================================================================
+N. Inject extra SignerRole into ds:Object but OUTSIDE SignedProperties
+==============================================================================
+Document-wide ClaimedRole texts after injection: ['Attested-Role-1', 'Attested-Role-2', 'UNATTESTED-ROLE']
+verify() on injected document: ACCEPTED
+Roles from VERIFIED SignedProperties result: ['Attested-Role-1', 'Attested-Role-2']
+>>> document-wide XPath sees 3 roles; cryptographic evidence covers only the 2 inside SignedProperties
+
+==============================================================================
+O. XAdESVerifyResult surface
+==============================================================================
+fields: ['signed_data', 'signed_xml', 'signature_xml', 'signature_key', 'signed_properties']
+signature_key first line: -----BEGIN PUBLIC KEY-----
+signed_properties tag: {http://uri.etsi.org/01903/v1.3.2#}SignedSignatureProperties
